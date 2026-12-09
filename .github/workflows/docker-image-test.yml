@@ -40,7 +40,7 @@ jobs:
 
     - name: Build Docker image
       run: |
-        PLATFORMS=linux/arm64,linux/amd64
+        PLATFORMS=linux/amd64
         DOCKER_IMAGE=crpi-6eou3x2exs4vujud.cn-chengdu.personal.cr.aliyuncs.com/calfo-lb/sgcc-electricity-lb
         VERSION=${{ steps.version.outputs.version }}
         docker buildx build --build-arg VERSION=${VERSION} --platform $PLATFORMS -t $DOCKER_IMAGE:${VERSION} --file Dockerfile-for-github-action .

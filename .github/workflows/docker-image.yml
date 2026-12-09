@@ -25,7 +25,7 @@ jobs:
     - name: Log into Aliyun hub registry and push Docker image
       run: |
         echo ${{ secrets.ALIYUN_PASSWORD }} | docker login -u ${{ secrets.ALIYUN_USERNAME }} --password-stdin crpi-6eou3x2exs4vujud.cn-chengdu.personal.cr.aliyuncs.com
-        PLATFORMS=linux/arm64,linux/amd64
+        PLATFORMS=linux/amd64
         DOCKER_IMAGE=crpi-6eou3x2exs4vujud.cn-chengdu.personal.cr.aliyuncs.com/calfo-lb/sgcc-electricity-lb
         VERSION=${{ inputs.version }}
         docker buildx build --build-arg VERSION=${VERSION} --platform $PLATFORMS -t $DOCKER_IMAGE:latest -t $DOCKER_IMAGE:${VERSION} --file Dockerfile-for-github-action --push .
