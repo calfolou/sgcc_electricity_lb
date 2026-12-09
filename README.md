@@ -566,7 +566,6 @@ cards:
 * 2024-07-03：新增每天定时执行两次，添加配置默认增加近 7 天每日电量写入数据, 可修改为 30 天。
 * 2024-07-05：新增余额不足提醒功能。
 * 2024-12-10：新增忽略指定用户ID的功能：针对一些用户拥有充电或者发电账户，可以使用 IGNORE_USER_ID 环境变量忽略特定的ID。
-* 2025-01-05：新增Homeassistant Add-on部署方式。
 * 2025-05-01：**重大更新**：验证码识别从 ONNX 升级为**大模型（LLM）视觉识别**。浏览器反检测升级为 **Playwright + CloakBrowser**。
 * 2025-05-20：Playwright + Chrome 反检测标志位方案，全面支持 ARMv6/v7 平台。
 * 2025-07-24：**架构升级**：数据获取优先 Vue 状态注入（一次性提取全部数据），DOM 解析兜底。新增 DEBUG_MODE 短信登录 + 文字顺序验证码 LLM 识别。分时电量传感器优先使用账单数据。移除 Selenium 遗留代码。
@@ -576,7 +575,6 @@ cards:
 
 - [X] 增加离线滑动验证码识别方案 → 已升级为 LLM 视觉方案
 - [X] 添加默认推送服务，电费余额不足提醒
-- [X] 添加Homeassistant Add-on安装方式，在此感谢[Ami8834671](https://github.com/Ami8834671), [DuanXDong](https://github.com/DuanXDong)等小伙伴的idea和贡献
 - [X] 添加大模型（LLM）验证码识别方案（硅基流动 Qwen）
 - [X] 添加 CloakBrowser 反检测浏览器支持
 - [X] 添加 Cookie 持久化机制（data/sgcc_cookies.json）

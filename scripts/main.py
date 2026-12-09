@@ -5,7 +5,6 @@ import os
 import sys
 import time
 import schedule
-import json
 import random
 from error_watcher import ErrorWatcher
 from sensor_updator import SensorUpdator
@@ -20,21 +19,6 @@ def main():
         # 读取 .env 文件
         import dotenv
         dotenv.load_dotenv(verbose=True)
-    if os.path.isfile('/data/options.json'):
-        with open('/data/options.json') as f:
-            options = json.load(f)
-        try:
-            for key, value in options.items():
-                os.environ[key] = str(value)
-            import const
-            const.LLM_API_KEY = os.getenv('LLM_API_KEY', '').strip()
-            const.LLM_BASE_URL = os.getenv('LLM_BASE_URL', 'https://api.siliconflow.cn/v1')
-            const.LLM_MODEL = os.getenv('LLM_MODEL', 'Qwen/Qwen3.5-35B-A3B')
-            logging.info(f"当前以Homeassistant Add-on 形式运行.")
-        except Exception as e:
-            logging.error(f"读取 options.json 文件失败，程序将退出，错误信息: {e}。")
-            sys.exit()
-
     try:
         PHONE_NUMBER = os.getenv("PHONE_NUMBER")
         logging.info(f"读取环境变量 PHONE_NUMBER : {PHONE_NUMBER}")

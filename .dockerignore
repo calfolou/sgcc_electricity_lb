@@ -32,7 +32,6 @@ assets/
 !README.md
 
 # ── Docker / CI ──
-docker-compose*.yml
 Dockerfile*
 .dockerignore
 
