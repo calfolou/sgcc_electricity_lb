@@ -28,4 +28,4 @@ jobs:
         PLATFORMS=linux/amd64
         DOCKER_IMAGE=crpi-6eou3x2exs4vujud.cn-chengdu.personal.cr.aliyuncs.com/calfo-lb/sgcc-electricity-lb
         VERSION=${{ inputs.version }}
-        docker buildx build --build-arg VERSION=${VERSION} --platform $PLATFORMS -t $DOCKER_IMAGE:latest -t $DOCKER_IMAGE:${VERSION} --file Dockerfile-for-github-action --push .
+        docker buildx build --build-arg VERSION=${VERSION} --platform $PLATFORMS --provenance=false -t $DOCKER_IMAGE:latest -t $DOCKER_IMAGE:${VERSION} --file Dockerfile-for-github-action --push .
