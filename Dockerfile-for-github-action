@@ -19,7 +19,7 @@ WORKDIR /app
 # 使用 Debian 官方软件源，避免第三方镜像源 403
 RUN apt-get --allow-releaseinfo-change update \
     && apt-get install -y --no-install-recommends \
-        jq fonts-noto-cjk tzdata xvfb xauth \
+        jq fonts-noto-cjk tzdata xvfb xauth libatomic1 \
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
     && echo $TZ > /etc/timezone \
     && dpkg-reconfigure --frontend noninteractive tzdata \
