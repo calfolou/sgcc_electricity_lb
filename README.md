@@ -44,7 +44,18 @@
    "SELECT * FROM dailyxxxxxxxx;"
    ```
 
-   得到如下结果：
+   表字段如下（后 4 列为每日分时电量，单位 kWh）：
+
+   | 字段           | 说明                     |
+   | -------------- | ------------------------ |
+   | date           | 日期，主键               |
+   | usage          | 当日总用电量             |
+   | valley_usage   | 当日谷时用电量           |
+   | flat_usage     | 当日平时用电量           |
+   | peak_usage     | 当日峰时用电量           |
+   | tip_usage      | 当日尖时用电量           |
+
+   > 从旧版本升级时，程序会自动为已存在的表补上 4 个分时列（`ALTER TABLE`），历史行的分时字段为 `NULL`，仅能靠后续抓取回填（国网页面通常只覆盖最近约 30 天）。
 
 <img src="assets/database.png" alt="mini-graph-card" width="400">
 

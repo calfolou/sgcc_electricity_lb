@@ -1565,20 +1565,8 @@ class DataFetcher:
                 self.db.insert_balance_log(bal_data)
                 logging.info(f"[{user_id}] 余额日志已写入: {balance} 元")
 
-            # 写入每日用电量（DOM 方式）
-            if date_list:
-                for i in range(len(date_list)):
-                    try:
-                        self.db.insert_daily_data({
-                            "date": date_list[i],
-                            "total_usage": float(usage_list[i]),
-                            "user_name": user_name,
-                        })
-                    except Exception as e:
-                        logging.debug(f"[{user_id}] 日用电 {date_list[i]} 写入失败 (可能已存在): {e}")
-                logging.info(f"[{user_id}] 每日用电量已写入 {len(date_list)} 条")
-
-            # 写入 Vue state 分时日用电量
+            # 写入每日用电量：优先写带分时的 Vue 数据。
+            # 整行覆盖语义下，只有总电量的写入会把已有分时字段冲成 NULL，因此二者只走一条。
             if tou_data and tou_data.get("daily"):
                 tou_count = 0
                 for row in tou_data["daily"]:
@@ -1588,7 +1576,18 @@ class DataFetcher:
                         tou_count += 1
                     except Exception as e:
                         logging.debug(f"[{user_id}] 分时日用电 {row.get('date')} 写入失败: {e}")
-                logging.info(f"[{user_id}] Vue state 分时日用电已写入 {tou_count} 条")
+                logging.info(f"[{user_id}] 分时日用电已写入 {tou_count} 条（含谷/平/峰/尖）")
+            elif date_list:
+                for i in range(len(date_list)):
+                    try:
+                        self.db.insert_daily_data({
+                            "date": date_list[i],
+                            "total_usage": float(usage_list[i]),
+                            "user_name": user_name,
+                        })
+                    except Exception as e:
+                        logging.debug(f"[{user_id}] 日用电 {date_list[i]} 写入失败 (可能已存在): {e}")
+                logging.info(f"[{user_id}] 每日用电量已写入 {len(date_list)} 条（无分时数据）")
 
             # 写入月度用电量（DOM 方式）
             if month:
