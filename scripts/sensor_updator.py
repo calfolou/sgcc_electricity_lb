@@ -47,8 +47,8 @@ class SensorUpdator:
         if month_charge is not None:
             self.update_month_data(postfix, month_charge)
 
-        # 分时电量传感器（优先用账单数据，更准确）
-        self._update_tou_sensors(postfix, tou_data, bill_tou_data)
+        # 暂停将月度分时电量推送到 Home Assistant；数据抓取、缓存和数据库存储不受影响。
+        # self._update_tou_sensors(postfix, tou_data, bill_tou_data)
 
         # 应交金额传感器
         if enhanced_balance and enhanced_balance.get("amount_due") is not None:
