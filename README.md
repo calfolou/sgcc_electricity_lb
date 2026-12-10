@@ -1,21 +1,6 @@
-**重要说明：**原作者@renhai-lab 已于2023年10将项目归档，原仓库不再更新。这个版本是在原仓库基础上大幅改动，在此向原作者表达谢意和致敬。验证码识别已经从最开始的在线商业API替换成离线神经网络检测版本，请使用本仓库的同学点个小星星，或者打赏鼓励。
-
-添加微信通知后，我想这基本上就是这个插件的最终形态了，docker镜像压缩到300MB，后续可能只会在网站变动或者出问题才会更新，再次感谢大家的Star。
-
-**注意** 有很多新手都在提交验证码不能识别的相关issue，特在此统一说明：国网每天有登录限制，每天只能登录有限的几次，超过限制验证码识别成功也不会登录成功。因此，诸如[issue47](https://github.com/ARC-MX/sgcc_electricity_new/issues/47),[issue50](https://github.com/ARC-MX/sgcc_electricity_new/issues/50),[issue29](https://github.com/ARC-MX/sgcc_electricity_new/issues/29)这些都是这个问题，以后就不做回复了。
-
-
-
-# ⚡️国家电网电力获取
-
-[![Docker Image CI](https://github.com/ARC-MX/sgcc_electricity_new/actions/workflows/docker-image.yml/badge.svg)](https://github.com/ARC-MX/sgcc_electricity_new/actions/workflows/docker-image.yml)
-[![Image Size](https://img.shields.io/docker/image-size/arcw/sgcc_electricity)](https://hub.docker.com/r/arcw/sgcc_electricity)
-[![Docker Pull](https://img.shields.io/docker/pulls/arcw/sgcc_electricity?color=%2348BB78&logo=docker&label=pulls)](https://hub.docker.com/r/arcw/sgcc_electricity)
-
-<p align="center">
-<img src="assets/image-20230730135540291.png" alt="mini-graph-card" width="400">
-<img src="assets/image-20240514.jpg" alt="mini-graph-card" width="400">
-</p>
+**重要说明：**本项目是在ARC-MX/sgcc_electricity_new项目上根据我自己的使用情况进行的一些小优化，感谢原作者。
+1. 在homeassistant以实体显示：这个项目把卡片显示删除了，只保留获取部分；
+2. 由于我的设备是x86，所以也只保留了X86版本的镜像构建；
 
 ## 简介
 
@@ -31,10 +16,6 @@
    | sensor.yearly_electricity_charge_xxxx  | 今年总用电费，单位元。                             |
    | sensor.month_electricity_usage_xxxx    | 最近一个月用电量，单位KWH、度。                    |
    | sensor.month_electricity_charge_xxxx   | 上月总用电费，单位元。                             |
-   | sensor.month_valley_usage_xxxx         | 当月谷时用电量，单位KWH、度。                      |
-   | sensor.month_flat_usage_xxxx           | 当月平时用电量，单位KWH、度。                      |
-   | sensor.month_peak_usage_xxxx           | 当月峰时用电量，单位KWH、度。                      |
-   | sensor.month_tip_usage_xxxx            | 当月尖时用电量，单位KWH、度。                      |
    | sensor.prepay_balance_xxxx             | 预付费余额/应交金额（后付费账户），单位元。        |
 2. 可选，近三十天每日用电量数据（SQLite数据库）
    数据库表名为 daily+userid ，在项目路径下有个homeassistant.db  的数据库文件就是；
@@ -57,18 +38,11 @@
 
    > 从旧版本升级时，程序会自动为已存在的表补上 4 个分时列（`ALTER TABLE`），历史行的分时字段为 `NULL`，仅能靠后续抓取回填（国网页面通常只覆盖最近约 30 天）。
 
-<img src="assets/database.png" alt="mini-graph-card" width="400">
 
 ## 适用范围
 
 1. 适用于除南方电网覆盖省份外的用户。即除广东、广西、云南、贵州、海南等省份的用户外，均可使用本应用获取电力、电费数据。
 2. 不管是通过哪种哪种安装的homeassistant，只要可以运行python，有约1G硬盘空间和500M运行内存，都可以采用本仓库部署。
-
-本镜像支持架构：
-
-> - `linux/amd64`：适用于 x86-64（amd64）架构的 Linux 系统，例如windows电脑。
-> - `linux/arm64`：适用于 ARMv8 架构的 Linux 系统，例如树莓派3+，N1盒子等。
-> - `linux/armv7`，暂不提供 ARMv7 架构的 Linux 系统，例如树莓派2，玩客云等，主要原因是onnx-runtime没有armv7版本的库，用户可以参考 [https://github.com/nknytk/built-onnxruntime-for-raspberrypi-linux.git](https://github.com/nknytk/built-onnxruntime-for-raspberrypi-linux.git)自行安装库然后编译docker镜像。
 
 ## 实现流程
 
@@ -87,44 +61,9 @@ Cookie 自动持久化到 `data/sgcc_cookies.json`，下次启动时复用，避
 
 ## 0）获取大模型 API Key（必读）
 
-本项目使用**硅基流动（SiliconFlow）** 的 **Qwen/Qwen3.5-35B-A3B** 多模态大模型自动解算国家电网验证码。支持任意 OpenAI 兼容 API。
-
-### 注册步骤
-
-> **🎁 推荐链接：https://cloud.siliconflow.cn/i/2JCjsjdB（邀请码 `2JCjsjdB`），点击注册即赠 16元代金券（充值一分钱后可使用）！**
-
-<p align="center">
-<img src="assets/share_sf-2JCjsjdB.png" alt="硅基流动注册二维码" width="250">
-</p>
-
-1. 注册 [硅基流动账号](https://cloud.siliconflow.cn/i/2JCjsjdB)：`https://cloud.siliconflow.cn/i/2JCjsjdB`（邀请码 `2JCjsjdB`），新用户赠16元代金券（充值一分钱后可使用）。
-2. 在控制台创建 API Key。
-3. 配置到 `.env` 文件：
-   ```bash
-   LLM_API_KEY="sk-xxxxx"
-   ```
-
-### 费用说明
-
-`Qwen3.5-35B-A3B` 输入仅 **¥0.0004 / K tokens**，每次验证码解算约 500 token，个人使用几乎免费。也可切换其他**多模态模型**：
-
-| 模型                             | 输入价格          | 备注     |
-| -------------------------------- | ----------------- | -------- |
-| `Qwen/Qwen3.5-35B-A3B`         | ¥0.0004/K tokens | 推荐     |
-| `Qwen/Qwen2.5-VL-72B-Instruct` | ¥0.004/K tokens  | 更准确   |
-| `gpt-4o`                       | ~¥0.015/K tokens | OpenAI   |
-| `doubao-seed-2-0-pro`          | ~¥0.004/K tokens | 火山引擎 |
+本项目使用多模态大模型自动解算国家电网验证码。支持任意 OpenAI 兼容 API。
 
 > **注意：DeepSeek 全系列（V3/V4/R1）均为纯文本模型，不支持图片识别，无法用于验证码解算。**
-
-### 我们使用的模型
-
-本项目通过 OpenAI 兼容接口调用 **`Qwen/Qwen3.5-35B-A3B`** 多模态模型，能够准确识别：
-
-- **图标点击验证码**：匹配参考图标到大图网格位置 → 返回点击坐标
-- **文字顺序验证码**：读取提示文字顺序 → 在候选区定位汉字 → 按序点击
-- **滑块验证码**：识别缺口位置 → 计算拖动距离
-
 ---
 
 ## 1）注册国家电网账户
@@ -546,48 +485,8 @@ cards:
 
 # 其他
 
-> 当前作者：[https://github.com/ARC-MX/sgcc_electricity_new](https://github.com/ARC-MX/sgcc_electricity_new)
+> 优化作者：[https://github.com/ARC-MX/sgcc_electricity_new](https://github.com/ARC-MX/sgcc_electricity_new)
 >
 > 原作者：[https://github.com/louisslee/sgcc_electricity](https://github.com/louisslee/sgcc_electricity)，原始[README_origin.md](归档/README_origin.md)。
 
-## 我的自定义部分包括：
 
-增加的部分：
-
-- 增加近30天每日电量写入数据库（默认mongodb），其他数据库请自行配置。
-  - 添加配置默认增加近 7 天每日电量写入数据, 可修改为 30 天, 因为国网目前[「要签约智能交费才能看到30天的数据，不然就只能看到7天的」](https://github.com/ARC-MX/sgcc_electricity_new/issues/11#issuecomment-2158973048)。【注意：开通智能缴费后电费可能从「后付费」变为「预付费」，也就是「欠费即停电」，习惯了每月定时按账单缴费的需要注意，谨防停电风险】
-- 将间歇执行设置为定时执行: JOB_START_TIME，24小时制，例如"07:00”则为每天早上7点执行，第一次启动程序立即执行一次, 每12小时执行一次
-- 给last_daily_usage增加present_date，用来确定更新的是哪一天的电量。一般查询的日期会晚一到两天。
-- 对configuration.yaml中自定义实体部分修改。
-
-## 重要修改通知
-
-* 2024-06-13：SQLite替换MongoDB，原因是python自带SQLite3，不需要额外安装，也不再需要MongoDB镜像。
-* 2024-07-03：新增每天定时执行两次，添加配置默认增加近 7 天每日电量写入数据, 可修改为 30 天。
-* 2024-07-05：新增余额不足提醒功能。
-* 2024-12-10：新增忽略指定用户ID的功能：针对一些用户拥有充电或者发电账户，可以使用 IGNORE_USER_ID 环境变量忽略特定的ID。
-* 2025-05-01：**重大更新**：验证码识别从 ONNX 升级为**大模型（LLM）视觉识别**。浏览器反检测升级为 **Playwright + CloakBrowser**。
-* 2025-05-20：Playwright + Chrome 反检测标志位方案，全面支持 ARMv6/v7 平台。
-* 2025-07-24：**架构升级**：数据获取优先 Vue 状态注入（一次性提取全部数据），DOM 解析兜底。新增 DEBUG_MODE 短信登录 + 文字顺序验证码 LLM 识别。分时电量传感器优先使用账单数据。移除 Selenium 遗留代码。
-  2025-05-15：新增**分时电量传感器**（谷/平/峰/尖）、**预付费余额传感器**、**应交金额传感器**；支持 Vue 状态直接注入提取数据。
-
-### TO-DO
-
-- [X] 增加离线滑动验证码识别方案 → 已升级为 LLM 视觉方案
-- [X] 添加默认推送服务，电费余额不足提醒
-- [X] 添加大模型（LLM）验证码识别方案（硅基流动 Qwen）
-- [X] 添加 CloakBrowser 反检测浏览器支持
-- [X] 添加 Cookie 持久化机制（data/sgcc_cookies.json）
-- [X] 添加 DEBUG_MODE 短信登录 + 文字顺序验证码 LLM 识别
-- [X] 数据获取优先 Vue 状态注入，DOM 解析兜底
-- [X] 分时电量传感器优先账单数据
-- [ ] 添加 Home Assistant integration
-- [X] 添加分时电量传感器（谷/平/峰/尖）在此感谢[renxiaoyaoo](https://github.com/renxiaoyaoo)的实现思路
-- [X] 添加预付费余额/应交金额传感器
-- [ ] 添加置Homeassistant integration
-
-## **技术交流群**
-
-由于现在用户越来越多，稍有问题大家就在github上发issue，我有点回复不过来了，故创建一个付费加入的QQ群。该群只是方便大家讨论，不承诺技术协助，我想大多数用户参考历史issue和文档都能解决自己的问题
-
-### 再次说明，希望大家通过认真看文档和浏览历史issue解决问题，毕竟收费群不是开源项目的本意。
