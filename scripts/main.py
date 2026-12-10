@@ -11,7 +11,7 @@ from sensor_updator import SensorUpdator
 
 from datetime import datetime,timedelta
 from const import *
-from data_fetcher import DataFetcher
+from data_fetcher import DataFetcher, RiskControlError
 
 def main():
     global RETRY_TIMES_LIMIT
@@ -84,6 +84,9 @@ def run_task(data_fetcher: DataFetcher):
     for retry_times in range(1, RETRY_TIMES_LIMIT + 1):
         try:
             data_fetcher.fetch()
+            return
+        except RiskControlError as e:
+            logging.error(f"检测到 RK001，结束本次任务，等待下次调度再运行: {e}")
             return
         except RuntimeError as e:
             # LLM 配置错误等不可恢复错误，立即退出

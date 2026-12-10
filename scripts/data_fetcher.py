@@ -29,6 +29,11 @@ import vue_state
 _cloak_launch = None
 _HAS_CLOAKBROWSER = None
 
+
+class RiskControlError(Exception):
+    """Raised when the login flow detects an RK001 risk-control response."""
+
+
 def _get_cloak_launch():
     global _cloak_launch, _HAS_CLOAKBROWSER
     if _HAS_CLOAKBROWSER is None:
@@ -623,8 +628,7 @@ class DataFetcher:
             # 页面加载完成后，先检查是否已触发 RK001
             if self._rk001_detected or self._is_rk001_blocked(page):
                 logging.error("页面加载阶段即检测到 RK001，中止本轮登录以保护账号。")
-                page.remove_listener("response", _on_response)
-                return False
+                raise RiskControlError("页面加载阶段检测到 RK001")
 
             # 模拟真实用户：等待 loading 消失后短暂观察页面
             self._random_delay(1.5, 3.0)
@@ -652,8 +656,7 @@ class DataFetcher:
             # 同意选项后再次检查 RK001
             if self._rk001_detected or self._is_rk001_blocked(page):
                 logging.error("同意选项后检测到 RK001，中止登录。")
-                page.remove_listener("response", _on_response)
-                return False
+                raise RiskControlError("同意选项后检测到 RK001")
 
             if phone_code:
                 # ── 短信验证码登录流程 ──
@@ -695,11 +698,16 @@ class DataFetcher:
                 time.sleep(self.RETRY_WAIT_TIME_OFFSET_UNIT * 2)
                 logging.info("已点击登录按钮。\r")
 
+                if self._rk001_detected or self._is_rk001_blocked(page):
+                    raise RiskControlError("短信登录提交后检测到 RK001")
+
                 # ── 步骤5：文字顺序验证码（DEBUG_MODE 专属，区别于非 debug 的图标点击）──
                 # SMS 登录后弹出的是「文字顺序验证码」：需按提示顺序依次点击文字
                 # 非 debug 模式（密码登录）弹出的是图标点击验证码，两者 LLM prompt 不同
                 logging.info("弹出文字顺序验证码，使用 DEBUG_MODE 专用方案...")
                 captcha_passed = solve_text_sequence_captcha(page, LOGIN_URL, self.RETRY_TIMES_LIMIT)
+                if self._rk001_detected or self._is_rk001_blocked(page):
+                    raise RiskControlError("短信验证码处理期间检测到 RK001")
                 if captcha_passed:
                     logging.info("验证码已通过，等待页面跳转...")
                     for _ in range(5):
@@ -745,12 +753,10 @@ class DataFetcher:
                 # 登录按钮点击后：先检查网络拦截，再检查页面内容
                 if self._rk001_detected:
                     logging.error("[RK001] 网络拦截器检测到风控，立即中止，不尝试验证码。")
-                    page.remove_listener("response", _on_response)
-                    return False
+                    raise RiskControlError("登录提交后检测到 RK001")
                 if self._is_rk001_blocked(page):
                     logging.error("[RK001] 页面内容检测到风控码，立即中止。")
-                    page.remove_listener("response", _on_response)
-                    return False
+                    raise RiskControlError("登录提交后检测到 RK001")
 
                 if page.url != LOGIN_URL:
                     logging.info("无需验证码登录成功 (已被重定向)。\r")
@@ -761,10 +767,11 @@ class DataFetcher:
                 # 再次确认网络层没有 RK001
                 if self._rk001_detected:
                     logging.error("[RK001] 验证码前网络拦截器检测到风控，跳过验证码。")
-                    page.remove_listener("response", _on_response)
-                    return False
+                    raise RiskControlError("验证码前检测到 RK001")
 
                 captcha_passed = solve_captcha_in_browser(page, max_retries=self.RETRY_TIMES_LIMIT)
+                if self._rk001_detected or self._is_rk001_blocked(page):
+                    raise RiskControlError("验证码处理期间检测到 RK001")
                 if captcha_passed:
                     logging.info("验证码已通过，等待页面跳转...")
                     # 等待更长时间让登录 API 完成
