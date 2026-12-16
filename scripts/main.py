@@ -43,7 +43,7 @@ def main():
     ErrorWatcher.init(root_dir='/data/errors')
     logging.info(f'ErrorWatcher 初始化完成！')
     fetcher = DataFetcher(PHONE_NUMBER, PASSWORD)
-    updator = SensorUpdator()
+    updator = SensorUpdator(fetcher.db)
 
     # 生成随机延迟时间（-10分钟到+10分钟）
     random_delay_minutes = random.randint(-10, 10)

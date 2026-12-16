@@ -933,7 +933,7 @@ class DataFetcher:
             raise
         ErrorWatcher.instance().set_page(self._page)
         self._random_delay(1, 3)
-        updator = SensorUpdator()
+        updator = SensorUpdator(self.db)
 
         # Cookie 验证已禁用，每次均走完整登录流程
         cookie_valid = False

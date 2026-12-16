@@ -10,6 +10,7 @@
 
 import logging
 import os
+from typing import Optional
 
 # ── SQLite ──
 import sqlite3
@@ -153,6 +154,49 @@ class DB:
             f"('year_{data.get('year', '')}', "
             f"'{data.get('total_usage', 0)}|{data.get('total_charge', 0)}|"
             f"{data.get('user_name', '')}')")
+
+    def get_monthly_tou_usage(self, user_id: str, month: str = "") -> Optional[dict]:
+        """汇总指定自然月的谷/平/峰/尖用电量。"""
+        if not month:
+            return None
+        if not self.connect_user_db(user_id):
+            return None
+
+        month_text = str(month).strip()
+        if len(month_text) != 7:
+            return None
+
+        try:
+            year = int(month_text[:4])
+            month_num = int(month_text[5:7])
+            if month_num == 12:
+                next_month_text = f"{year + 1}-01"
+            else:
+                next_month_text = f"{year}-{month_num + 1:02d}"
+
+            rows = self._query(
+                f"SELECT "
+                f"COALESCE(SUM(valley_usage), 0), "
+                f"COALESCE(SUM(flat_usage), 0), "
+                f"COALESCE(SUM(peak_usage), 0), "
+                f"COALESCE(SUM(tip_usage), 0) "
+                f"FROM {self.table_name} "
+                f"WHERE date >= {_sql_text(month_text + '-01')} "
+                f"AND date < {_sql_text(next_month_text + '-01')}")
+            if not rows:
+                return None
+
+            return {
+                "valley_usage": float(rows[0][0] or 0),
+                "flat_usage": float(rows[0][1] or 0),
+                "peak_usage": float(rows[0][2] or 0),
+                "tip_usage": float(rows[0][3] or 0),
+            }
+        except Exception as e:
+            logging.warning(f"[{self.db_type}] 查询用户 {user_id} 的 {month_text} 分时用电量失败: {e}")
+            return None
+        finally:
+            self.close_connect()
 
     def insert_data(self, data: dict):
         """原始每日数据写入（兼容旧调用，无分时数据）"""

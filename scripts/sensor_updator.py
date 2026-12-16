@@ -9,11 +9,17 @@ from const import *
 
 class SensorUpdator:
 
-    def __init__(self):
+    def __init__(self, db=None):
         HASS_URL = os.getenv("HASS_URL")
         HASS_TOKEN = os.getenv("HASS_TOKEN")
         self.base_url = HASS_URL[:-1] if HASS_URL.endswith("/") else HASS_URL
         self.token = HASS_TOKEN
+        self.db = db
+        if self.db is None:
+            db_type = os.getenv("DB_TYPE", "None").lower()
+            if db_type in ("sqlite", "mysql"):
+                from db import create_db
+                self.db = create_db(db_type)
         self._init_balance_notify()
 
     def _init_balance_notify(self):
@@ -46,9 +52,9 @@ class SensorUpdator:
             self.update_month_data(postfix, month_usage, usage=True)
         if month_charge is not None:
             self.update_month_data(postfix, month_charge)
-
-        # 暂停将月度分时电量推送到 Home Assistant；数据抓取、缓存和数据库存储不受影响。
-        # self._update_tou_sensors(postfix, tou_data, bill_tou_data)
+        
+        #推送当月分时电量到ha实体
+        self._update_tou_sensors(postfix, tou_data, bill_tou_data, user_id)
 
         # 应交金额传感器
         if enhanced_balance and enhanced_balance.get("amount_due") is not None:
@@ -286,16 +292,17 @@ class SensorUpdator:
         self.send_url(sensorName, request_body)
         logging.info(f"Home Assistant 传感器 {sensorName} 状态已更新: {sensorState} {'kWh' if usage else 'CNY'}")
 
-    def _update_tou_sensors(self, postfix: str, tou_data: dict = None, bill_tou_data: dict = None):
+    def _update_tou_sensors(self, postfix: str, tou_data: dict = None, bill_tou_data: dict = None, user_id: str = ""):
         """更新月度分时电量传感器（谷/平/峰/尖）。
 
         优先使用账单数据（bill_tou_data），更准确；
-        兜底从每日数据汇总当月值。
+        无账单时从数据库 daily 表汇总当月值。
         """
         current_date = datetime.now()
         first_day = current_date.replace(day=1)
         last_day_prev = first_day - timedelta(days=1)
         last_reset = last_day_prev.strftime("%Y-%m")
+        current_month = current_date.strftime("%Y-%m")
 
         tou_fields = [
             ("valley_usage", MONTH_VALLEY_SENSOR_NAME, "谷"),
@@ -312,18 +319,10 @@ class SensorUpdator:
                 "peak_usage": bill_tou_data.get("peak_usage"),
                 "tip_usage": bill_tou_data.get("tip_usage"),
             }
-        elif tou_data:
-            # 兜底：从 daily 数据汇总当月分时
-            daily_rows = tou_data.get("daily", [])
-            if daily_rows:
-                current_month_prefix = current_date.strftime("%Y-%m")
-                tou_values = {
-                    "valley_usage": sum(r.get("valley_usage", 0) or 0 for r in daily_rows if str(r.get("date", "")[:7]) == current_month_prefix),
-                    "flat_usage": sum(r.get("flat_usage", 0) or 0 for r in daily_rows if str(r.get("date", "")[:7]) == current_month_prefix),
-                    "peak_usage": sum(r.get("peak_usage", 0) or 0 for r in daily_rows if str(r.get("date", "")[:7]) == current_month_prefix),
-                    "tip_usage": sum(r.get("tip_usage", 0) or 0 for r in daily_rows if str(r.get("date", "")[:7]) == current_month_prefix),
-                }
-            else:
+        elif self.db and user_id:
+            tou_values = self.db.get_monthly_tou_usage(user_id, current_month)
+            if not tou_values:
+                logging.warning(f"[{user_id}] 数据库中未查询到 {current_month} 的分时用电数据")
                 return
         else:
             return
