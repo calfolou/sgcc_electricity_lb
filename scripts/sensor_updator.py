@@ -70,12 +70,25 @@ class SensorUpdator:
         cache_file = self._get_cache_file()
         abs_cache_file = os.path.abspath(cache_file)
         data = {}
+        now = datetime.now()
+        today_str = now.strftime("%Y-%m-%d")
         try:
             if os.path.exists(cache_file):
                 with open(cache_file, 'r') as f:
                     data = json.load(f)
         except Exception as e:
             logging.warning(f"加载缓存文件失败: {e}")
+
+        current_data = {
+            cached_user_id: values
+            for cached_user_id, values in data.items()
+            if isinstance(values, dict)
+            and values.get("timestamp", "")[:10] == today_str
+        }
+        removed_count = len(data) - len(current_data)
+        if removed_count:
+            logging.info(f"清理过期缓存项 {removed_count} 条。")
+        data = current_data
 
         cache_entry = {
             "balance": balance,
@@ -85,7 +98,7 @@ class SensorUpdator:
             "yearly_usage": yearly_usage,
             "month_charge": month_charge,
             "month_usage": month_usage,
-            "timestamp": datetime.now().isoformat()
+            "timestamp": now.isoformat()
         }
 
         if tou_data:
@@ -125,7 +138,7 @@ class SensorUpdator:
             cache_timestamp = values.get("timestamp", "")
             cache_date = cache_timestamp[:10] if cache_timestamp else ""
             if cache_date != today_str:
-                logging.info(f"缓存数据日期({cache_date})与当前日期({today_str})不一致，需要从国家电网重新获取数据。")
+                logging.info(f"缓存数据日期({cache_date})与当前日期({today_str})不一致，无法从缓存重新推送。")
                 return False
 
         try:
